@@ -11,7 +11,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-from typing import List
+from typing import List, Optional
 from pathlib import Path
 from lean.components.util.logger import Logger
 from base64 import b64decode, b64encode
@@ -43,15 +43,18 @@ def get_b64_encoded(key: str) -> bytes:
     """
     return b64encode(key.encode('utf-8'))
 
-def get_project_key(project_key_path: Path, organization_id: str) -> str:
+def get_project_key(project_key_path: Path, organization_id: Optional[str]) -> str:
     """Get the project key from the project key file
 
     :param project_key_path: The path to the project key file
+    :param organization_id: The organization id (or None for local-only mode)
     :return: The project key
     """
     with open(project_key_path, 'r', encoding='utf-8', newline='') as f:
         content = f.read()
-        key_for_aes = _get_fixed_length_key_from_user_full_length_key(content, organization_id.encode('utf-8'))
+        # Use empty string as salt if no organization_id is provided
+        salt = organization_id.encode('utf-8') if organization_id else b'local-cli-mode'
+        key_for_aes = _get_fixed_length_key_from_user_full_length_key(content, salt)
         return key_for_aes
 
 def get_project_key_hash(project_key_path: Path):
@@ -114,7 +117,7 @@ def get_decrypted_file_content_for_local_project(project: Path, source_files: Li
             raise RuntimeError(f"Failed to decrypt file {file} with error {e}")
     return decrypted_data
 
-def get_encrypted_file_content_for_local_project(project: Path, source_files: List[Path], encryption_key: Path, project_config_manager: ProjectConfigManager, organization_id: str) -> List[str]:
+def get_encrypted_file_content_for_local_project(project: Path, source_files: List[Path], encryption_key: Path, project_config_manager: ProjectConfigManager, organization_id: Optional[str]) -> List[str]:
     project_config = project_config_manager.get_project_config(project)
 
     # Check if the project is already encrypted

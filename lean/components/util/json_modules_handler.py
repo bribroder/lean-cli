@@ -11,20 +11,20 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 from lean.components.util.logger import Logger
 from lean.models.json_module import JsonModule
 from lean.models.logger import Option
 
 
-def build_and_configure_modules(target_modules: List[str], module_list: List[JsonModule], organization_id: str,
+def build_and_configure_modules(target_modules: List[str], module_list: List[JsonModule], organization_id: Optional[str],
                                 lean_config: Dict[str, Any], properties: Dict[str, Any], logger: Logger,
                                 environment_name: str, module_version: str):
     """Builds and configures the given modules
 
     :param target_modules: the requested modules
     :param module_list: the available modules
-    :param organization_id: the organization id
+    :param organization_id: the organization id (can be None for local-only usage)
     :param lean_config: the current lean configs
     :param properties: the user provided arguments
     :param logger: the logger instance

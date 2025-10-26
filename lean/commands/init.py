@@ -123,26 +123,36 @@ def _download_repository(output_path: Path) -> None:
 @option("--language", "-l",
         type=Choice(container.cli_config_manager.default_language.allowed_values, case_sensitive=False),
         help="The default language to use for new projects")
-def init(organization: Optional[str], language: Optional[str]) -> None:
+@option("--no-cloud", is_flag=True, default=False, help="Skip cloud setup and work locally only")
+def init(organization: Optional[str], language: Optional[str], no_cloud: bool) -> None:
     """Scaffold a Lean configuration file and data directory."""
 
     from shutil import copytree
     from zipfile import ZipFile
 
-    # Retrieve current credentials from the Lean CLI configuration
-    # If credentials are not available, prompt the user to provide them
-    current_user_id, current_api_token = get_lean_config_credentials()
-    user_id, api_token = get_credentials(current_user_id, current_api_token, False)
-    validate_credentials(user_id, api_token)
-
-    # Select and set organization
-    if organization is not None:
-        organization_id, organization_name = _get_organization_id(organization)
-    else:
-        organization_id, organization_name = _select_organization()
-
     logger = container.logger
-    logger.info(f'Using selected organization "{organization_name}"')
+    organization_id = None
+    organization_name = None
+
+    # Only do cloud authentication if not using --no-cloud flag
+    if not no_cloud:
+        try:
+            # Retrieve current credentials from the Lean CLI configuration
+            # If credentials are not available, prompt the user to provide them
+            current_user_id, current_api_token = get_lean_config_credentials()
+            user_id, api_token = get_credentials(current_user_id, current_api_token, False)
+            validate_credentials(user_id, api_token)
+
+            # Select and set organization
+            if organization is not None:
+                organization_id, organization_name = _get_organization_id(organization)
+            else:
+                organization_id, organization_name = _select_organization()
+
+            logger.info(f'Using selected organization "{organization_name}"')
+        except Exception as e:
+            logger.warn(f"Cloud setup skipped: {e}")
+            logger.info("Continuing with local-only setup...")
 
     # Set default language
 
@@ -184,9 +194,10 @@ def init(organization: Optional[str], language: Optional[str]) -> None:
 
     safe_save(path=lean_config_path, data=config)
 
-    # Add the organization id to the lean config
-    organization_manager = container.organization_manager
-    organization_manager.configure_working_organization_id(organization_id)
+    # Add the organization id to the lean config if available
+    if organization_id is not None:
+        organization_manager = container.organization_manager
+        organization_manager.configure_working_organization_id(organization_id)
 
     # Prompt for some general configuration if not set yet
     cli_config_manager = container.cli_config_manager

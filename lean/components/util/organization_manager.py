@@ -55,15 +55,14 @@ class OrganizationManager:
     def try_get_working_organization_id(self) -> Optional[str]:
         """Gets the id of the working organization in the current Lean CLI directory.
 
-        :return: the id of the working organization
-        :raises RuntimeError: if the working organization is not found in the lean config
+        :return: the id of the working organization, or None if not configured
         """
         organization_id = self.get_working_organization_id()
 
         if organization_id is None:
-            raise RuntimeError(
-                "The working organization for this Lean CLI folder could not be determined.\n"
-                "Make sure you run `lean init` on an empty folder for each organization you are a member of")
+            self._logger.warn(
+                "No organization configured. Cloud features will be unavailable.\n"
+                "Run `lean init` to set up an organization, or use `lean init --no-cloud` for local-only mode.")
 
         return organization_id
 
